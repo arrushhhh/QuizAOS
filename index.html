@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OS Quiz — Lectures 1–4</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c27;
+    --surface3: #25253a;
+    --accent: #7c6dfa;
+    --accent2: #fa6d9e;
+    --accent3: #6dfabc;
+    --text: #f0f0f8;
+    --text2: #9898b8;
+    --text3: #5a5a7a;
+    --correct: #6dfabc;
+    --correct-bg: rgba(109,250,188,0.08);
+    --wrong: #fa6d9e;
+    --wrong-bg: rgba(250,109,158,0.08);
+    --border: rgba(255,255,255,0.06);
+    --border2: rgba(255,255,255,0.12);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* animated bg */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -40%;
+    left: -20%;
+    width: 80%;
+    height: 80%;
+    background: radial-gradient(ellipse, rgba(124,109,250,0.12) 0%, transparent 70%);
+    pointer-events: none;
+    animation: driftA 18s ease-in-out infinite alternate;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -30%;
+    right: -10%;
+    width: 70%;
+    height: 70%;
+    background: radial-gradient(ellipse, rgba(250,109,158,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    animation: driftB 22s ease-in-out infinite alternate;
+    z-index: 0;
+  }
+  @keyframes driftA { from { transform: translate(0,0) scale(1); } to { transform: translate(8%,6%) scale(1.1); } }
+  @keyframes driftB { from { transform: translate(0,0) scale(1); } to { transform: translate(-6%,-8%) scale(1.15); } }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+  }
+
+  /* ─── WELCOME SCREEN ─── */
+  #welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .logo-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    margin-bottom: 2.5rem;
+    animation: fadeUp 0.6s ease both;
+  }
+  .logo-chip span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; transform: scale(1); } 50% { opacity:0.4; transform: scale(0.7); } }
+
+  .welcome-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(3rem, 8vw, 6rem);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    animation: fadeUp 0.6s 0.1s ease both;
+    max-width: 800px;
+  }
+  .welcome-title .line2 { color: var(--accent); display: block; }
+
+  .welcome-sub {
+    font-size: 18px;
+    color: var(--text2);
+    margin-top: 1.5rem;
+    max-width: 520px;
+    line-height: 1.7;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 1.5rem;
+    margin-top: 2.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+  .stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 8px 18px;
+    font-size: 13px;
+    color: var(--text2);
+  }
+  .stat-pill strong { color: var(--text); font-weight: 500; }
+  .dot-mcq { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .dot-open { width: 8px; height: 8px; border-radius: 50%; background: var(--accent3); }
+
+  .start-btn {
+    margin-top: 3rem;
+    padding: 16px 48px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 100px;
+    font-family: 'Syne', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+    box-shadow: 0 0 40px rgba(124,109,250,0.4);
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+  .start-btn:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 0 60px rgba(124,109,250,0.55); }
+  .start-btn:active { transform: scale(0.98); }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(24px); }
+    to { opacity:1; transform: translateY(0); }
+  }
+
+  /* ─── QUIZ SCREEN ─── */
+  #quiz { display: none; max-width: 760px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  .quiz-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2.5rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .progress-wrap { flex: 1; min-width: 200px; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+  .progress-label span { color: var(--accent); }
+  .progress-track {
+    height: 4px;
+    background: var(--surface3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  .score-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text2);
+    white-space: nowrap;
+  }
+  .score-badge strong { color: var(--accent3); }
+
+  /* Question card */
+  .q-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    animation: slideIn 0.4s cubic-bezier(0.34,1.2,0.64,1) both;
+  }
+  @keyframes slideIn {
+    from { opacity:0; transform: translateY(20px) scale(0.98); }
+    to { opacity:1; transform: translateY(0) scale(1); }
+  }
+
+  .q-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+  .q-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text3);
+    letter-spacing: 0.05em;
+  }
+  .q-badge {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    padding: 3px 10px;
+    border-radius: 100px;
+    text-transform: uppercase;
+  }
+  .badge-mcq { background: rgba(124,109,250,0.15); color: var(--accent); border: 1px solid rgba(124,109,250,0.25); }
+  .badge-open { background: rgba(109,250,188,0.1); color: var(--accent3); border: 1px solid rgba(109,250,188,0.2); }
+  .q-lec { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); margin-left: auto; }
+
+  .q-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text);
+    margin-bottom: 1.75rem;
+  }
+
+  /* Options */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    width: 100%;
+    font-size: 15px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+  .opt:hover:not(:disabled) {
+    background: var(--surface3);
+    border-color: var(--border2);
+    color: var(--text);
+    transform: translateX(3px);
+  }
+  .opt-letter {
+    min-width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .opt.selected { background: rgba(124,109,250,0.1); border-color: var(--accent); color: var(--text); }
+  .opt.selected .opt-letter { background: var(--accent); color: white; border-color: var(--accent); }
+  .opt.correct { background: var(--correct-bg); border-color: var(--correct); color: var(--correct); transform: none; }
+  .opt.correct .opt-letter { background: var(--correct); color: #0a0a0f; border-color: var(--correct); }
+  .opt.wrong { background: var(--wrong-bg); border-color: var(--wrong); color: var(--wrong); transform: none; }
+  .opt.wrong .opt-letter { background: var(--wrong); color: #0a0a0f; border-color: var(--wrong); }
+
+  /* Open answer */
+  .open-wrap { margin-bottom: 1rem; }
+  .open-label { font-size: 13px; color: var(--text3); margin-bottom: 8px; font-family: 'DM Mono', monospace; letter-spacing: 0.04em; }
+  textarea.open-input {
+    width: 100%;
+    min-height: 130px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+  textarea.open-input::placeholder { color: var(--text3); }
+  textarea.open-input:focus { border-color: var(--accent); }
+
+  /* Feedback */
+  .feedback {
+    margin-top: 1.25rem;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.7;
+    animation: fadeUp 0.35s ease both;
+  }
+  .feedback-correct { background: var(--correct-bg); border: 1px solid rgba(109,250,188,0.2); color: #a0ffd8; }
+  .feedback-correct strong { color: var(--correct); }
+  .feedback-wrong { background: var(--wrong-bg); border: 1px solid rgba(250,109,158,0.2); color: #ffb8d1; }
+  .feedback-wrong strong { color: var(--wrong); }
+  .feedback-open { background: var(--surface2); border: 1px solid var(--border2); color: var(--text2); }
+  .feedback-open strong { color: var(--accent3); display: block; margin-bottom: 4px; }
+
+  /* Actions */
+  .actions { display: flex; gap: 10px; margin-top: 1.5rem; flex-wrap: wrap; }
+  .btn {
+    padding: 12px 28px;
+    border-radius: 100px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    letter-spacing: 0.01em;
+  }
+  .btn-primary { background: var(--accent); color: white; box-shadow: 0 0 20px rgba(124,109,250,0.3); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 35px rgba(124,109,250,0.5); }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-primary:disabled { background: var(--surface3); color: var(--text3); box-shadow: none; cursor: not-allowed; transform: none; }
+  .btn-ghost { background: var(--surface2); color: var(--text2); border: 1px solid var(--border2); }
+  .btn-ghost:hover { background: var(--surface3); color: var(--text); }
+
+  /* ─── RESULTS SCREEN ─── */
+  #results { display: none; min-height: 100vh; align-items: center; justify-content: center; padding: 2rem; }
+
+  .results-inner {
+    max-width: 640px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .results-ring {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    margin: 0 auto 2rem;
+  }
+  .results-ring svg { transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--surface3); stroke-width: 8; }
+  .ring-fill { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(0.34,1.2,0.64,1); }
+  .ring-label {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    text-align: center;
+  }
+  .ring-score { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; color: var(--text); display: block; }
+  .ring-sub { font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+  .results-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    margin-bottom: 0.75rem;
+    line-height: 1.1;
+  }
+  .results-msg { font-size: 16px; color: var(--text2); margin-bottom: 2.5rem; line-height: 1.7; }
+
+  .results-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 2.5rem; }
+  .result-stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1rem;
+  }
+  .result-stat .val { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; }
+  .result-stat .lbl { font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .val-green { color: var(--correct); }
+  .val-red { color: var(--wrong); }
+  .val-purple { color: var(--accent); }
+
+  .results-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  @media (max-width: 500px) {
+    .q-card { padding: 1.25rem; }
+    .q-text { font-size: 17px; }
+    .results-grid { grid-template-columns: 1fr 1fr; }
+    .results-grid .result-stat:last-child { grid-column: span 2; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- WELCOME -->
+  <div id="welcome">
+    <div class="logo-chip"><span></span> OPERATING SYSTEMS</div>
+    <h1 class="welcome-title">Test Your OS<span class="line2">Knowledge.</span></h1>
+    <p class="welcome-sub">40 questions covering Lectures 1–4: OS Intro, Structures, Processes, and Threads &amp; Concurrency.</p>
+    <div class="stats-row">
+      <div class="stat-pill"><span class="dot-mcq"></span> <strong>34</strong> Multiple Choice</div>
+      <div class="stat-pill"><span class="dot-open"></span> <strong>6</strong> Open Questions</div>
+      <div class="stat-pill">⏱ <strong>4</strong> Lectures</div>
+    </div>
+    <button class="start-btn" onclick="startQuiz()">Start Quiz →</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz">
+    <div class="quiz-topbar">
+      <div class="progress-wrap">
+        <div class="progress-label"><span id="q-num-label">Q1 / 40</span><span id="pct-label">0%</span></div>
+        <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+      </div>
+      <div class="score-badge">Score: <strong id="score-live">0</strong></div>
+    </div>
+    <div id="q-card-wrap"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="results-inner">
+      <div class="results-ring">
+        <svg viewBox="0 0 160 160" width="160" height="160">
+          <circle class="ring-bg" cx="80" cy="80" r="68"/>
+          <circle class="ring-fill" id="ring-fill" cx="80" cy="80" r="68" stroke="url(#rg)"/>
+          <defs>
+            <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#7c6dfa"/>
+              <stop offset="100%" stop-color="#fa6d9e"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="ring-label">
+          <span class="ring-score" id="ring-score">0</span>
+          <span class="ring-sub">/ 34 MCQ</span>
+        </div>
+      </div>
+      <h2 class="results-title" id="results-title">Well done!</h2>
+      <p class="results-msg" id="results-msg">Here's how you performed across all questions.</p>
+      <div class="results-grid">
+        <div class="result-stat"><div class="val val-green" id="res-correct">0</div><div class="lbl">Correct</div></div>
+        <div class="result-stat"><div class="val val-red" id="res-wrong">0</div><div class="lbl">Incorrect</div></div>
+        <div class="result-stat"><div class="val val-purple" id="res-pct">0%</div><div class="lbl">Accuracy</div></div>
+      </div>
+      <div class="results-btns">
+        <button class="btn btn-primary" onclick="restartQuiz()">Retake Quiz ↺</button>
+        <button class="btn btn-ghost" onclick="goHome()">Back to Home</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  {type:"mcq",lec:"Lecture 1",q:"What is the primary role of an operating system?",opts:["Execute user programs only","Act as an intermediary between the user and hardware","Manage only memory resources","Provide a graphical user interface"],ans:1,exp:"An OS acts as an intermediary between a user and the computer hardware, managing resources and making it convenient to solve user problems."},
+  {type:"mcq",lec:"Lecture 1",q:"Which component provides basic computing resources such as CPU, memory, and I/O devices?",opts:["Operating system","Application programs","Hardware","Users"],ans:2,exp:"Hardware provides the basic computing resources including CPU, memory, and I/O devices."},
+  {type:"mcq",lec:"Lecture 1",q:"Where is the bootstrap program typically stored?",opts:["Hard disk","RAM","ROM or EPROM (firmware)","Cache memory"],ans:2,exp:"The bootstrap program is stored in ROM or EPROM (firmware) so it persists when power is off. It loads the OS kernel at startup."},
+  {type:"mcq",lec:"Lecture 1",q:"What is the kernel?",opts:["A type of application program","The one program running at all times on the computer","A hardware component","A file management system"],ans:1,exp:"The kernel is the one program running at all times on the computer. Everything else is either a system program or an application program."},
+  {type:"mcq",lec:"Lecture 1",q:"How does a device controller inform the CPU that it has finished its operation?",opts:["By writing to main memory","By causing an interrupt","By sending a network packet","By updating the device-status table"],ans:1,exp:"A device controller informs the CPU that it has finished its operation by causing an interrupt."},
+  {type:"mcq",lec:"Lecture 1",q:"What is a trap (exception) in the context of interrupts?",opts:["A hardware-generated interrupt from a device","A software-generated interrupt caused by an error or user request","A type of I/O operation","A memory allocation error"],ans:1,exp:"A trap or exception is a software-generated interrupt caused either by an error or a user request. An OS is interrupt driven."},
+  {type:"mcq",lec:"Lecture 1",q:"Which storage type is the only one the CPU can access directly?",opts:["Secondary storage","Hard disk","Solid-state disk","Main memory (RAM)"],ans:3,exp:"Main memory is the only large storage medium the CPU can access directly. It is random access and typically volatile."},
+  {type:"mcq",lec:"Lecture 1",q:"What is caching in the context of computer storage?",opts:["Permanently saving data to disk","Copying information into faster storage temporarily","Encrypting data for security","Compressing files to save space"],ans:1,exp:"Caching copies information from slower storage into faster storage temporarily. The faster cache is checked first before going to slower storage."},
+  {type:"mcq",lec:"Lecture 1",q:"What does Direct Memory Access (DMA) allow?",opts:["Slow byte-by-byte I/O","Generating one interrupt per byte transferred","Device controllers transfer blocks directly to main memory without CPU intervention","Allocating memory to processes"],ans:2,exp:"DMA allows device controllers to transfer blocks of data directly to main memory without CPU intervention, generating only one interrupt per block."},
+  {type:"mcq",lec:"Lecture 1",q:"A kilobyte (KB) is equal to how many bytes?",opts:["1,000","1,024","1,048","512"],ans:1,exp:"A kilobyte (KB) is 1,024 bytes. A megabyte is 1,024² bytes, and a gigabyte is 1,024³ bytes."},
+  {type:"mcq",lec:"Lecture 1",q:"Which of the following is NOT one of the four components of a computer system?",opts:["Hardware","Operating system","Application programs","Network switch"],ans:3,exp:"The four components are: hardware, operating system, application programs, and users. A network switch is not one of the four components."},
+  {type:"mcq",lec:"Lecture 1",q:"What advantage does an SSD have over an HDD?",opts:["Lower cost per GB","Larger maximum capacity","Faster access speed due to no moving parts","Easier data recovery after failure"],ans:2,exp:"SSDs use flash memory chips with no moving parts, making them significantly faster than HDDs which rely on spinning platters and a moving read/write arm."},
+  {type:"mcq",lec:"Lecture 2",q:"Which OS interface allows direct command entry via typed text?",opts:["GUI","Touchscreen interface","CLI (Command-Line Interface)","Batch interface"],ans:2,exp:"CLI (Command-Line Interface) allows direct command entry, is sometimes implemented as a kernel component, and uses 'shells' in various flavors."},
+  {type:"mcq",lec:"Lecture 2",q:"What is a system call?",opts:["A physical connection between hardware components","A programming interface to the services provided by the OS","A method of inter-process communication","A type of hardware interrupt"],ans:1,exp:"A system call is a programming interface to the services provided by the OS, typically written in C or C++, accessed via high-level APIs."},
+  {type:"mcq",lec:"Lecture 2",q:"Which three common APIs are used to access OS system calls?",opts:["Win32, POSIX, Java API","Linux, macOS, Windows API","C, C++, Python","TCP, UDP, HTTP"],ans:0,exp:"The three most common APIs are Win32 API for Windows, POSIX API for POSIX-based systems (UNIX/Linux/macOS), and Java API for the JVM."},
+  {type:"mcq",lec:"Lecture 2",q:"Which parameter-passing method does Linux use for system calls?",opts:["Passing all parameters in registers","Passing via stack only","Storing in a block in memory, passing the block address in a register","Hardcoding parameters in the OS kernel"],ans:2,exp:"Linux stores parameters in a block or table in memory and passes the address of the block as a parameter in a register. This approach is also used by Solaris."},
+  {type:"mcq",lec:"Lecture 2",q:"Which system call creates a new process in UNIX?",opts:["exec()","spawn()","fork()","create()"],ans:2,exp:"fork() creates a new process in UNIX as a copy of the parent. exec() is then used after fork() to replace the child's memory space with a new program."},
+  {type:"mcq",lec:"Lecture 2",q:"What is a daemon process?",opts:["A type of hardware interrupt","A background process that runs continuously waiting to handle tasks","A kernel data structure","A type of CPU scheduling algorithm"],ans:1,exp:"Daemons are background processes running continuously on a computer, waiting to handle tasks without direct user interaction. They start at boot and run until shutdown."},
+  {type:"mcq",lec:"Lecture 2",q:"What is the purpose of the run-time support library in the context of system calls?",opts:["To compile OS kernel code","To manage a set of functions hiding most OS interface details from the programmer","To provide device drivers","To allocate memory for processes"],ans:1,exp:"The run-time support library (built into compiler libraries) manages a set of functions that hide most OS interface details from the programmer through the API."},
+  {type:"mcq",lec:"Lecture 2",q:"Which of the following is a system program type that provides OS services to users?",opts:["Device driver","Application software","File management utility","Kernel module"],ans:2,exp:"System programs (like file management utilities) ship with the OS and provide services for program development and execution. They are distinct from the kernel and from application programs."},
+  {type:"mcq",lec:"Lecture 3",q:"What are the five process states?",opts:["Start, Running, Sleeping, Waking, End","New, Ready, Running, Waiting, Terminated","Created, Active, Suspended, Blocked, Dead","Idle, Queued, Executing, Paused, Finished"],ans:1,exp:"The five process states are: new (being created), ready (waiting for processor), running (instructions executing), waiting (waiting for an event), and terminated."},
+  {type:"mcq",lec:"Lecture 3",q:"What does PCB stand for, and what is its primary purpose?",opts:["Program Control Block; stores executable code","Process Control Block; stores all information associated with a process","Processor Cache Block; stores cache data","Parallel Computing Base; stores thread information"],ans:1,exp:"PCB (Process Control Block) stores all information associated with a process: state, program counter, CPU registers, scheduling info, memory info, I/O status, and accounting info."},
+  {type:"mcq",lec:"Lecture 3",q:"What is the difference between a short-term and long-term scheduler?",opts:["Short-term runs once, long-term runs repeatedly","Short-term selects next process for CPU (invoked frequently, ms); long-term controls degree of multiprogramming (invoked infrequently, seconds/minutes)","Short-term manages disk, long-term manages CPU","They are the same component"],ans:1,exp:"Short-term (CPU) scheduler selects which process executes next — invoked frequently in milliseconds. Long-term (job) scheduler selects which processes enter the ready queue, controlling the degree of multiprogramming."},
+  {type:"mcq",lec:"Lecture 3",q:"What is a context switch?",opts:["Switching between user mode and kernel mode","Saving the state of the old process and loading the state of a new process when the CPU switches","Changing the CPU scheduling algorithm","Transferring data between two processes"],ans:1,exp:"A context switch saves the context (state) of the old process into its PCB and loads the saved context of the new process. Context-switch time is overhead — no useful work is done during the switch."},
+  {type:"mcq",lec:"Lecture 3",q:"What is the difference between an I/O-bound and a CPU-bound process?",opts:["I/O-bound uses more disk space; CPU-bound uses more RAM","I/O-bound spends more time on I/O with many short CPU bursts; CPU-bound spends more time computing with few long CPU bursts","They are identical","I/O-bound is always faster than CPU-bound"],ans:1,exp:"An I/O-bound process spends more time doing I/O with many short CPU bursts. A CPU-bound process spends more time doing computations with few very long CPU bursts."},
+  {type:"mcq",lec:"Lecture 3",q:"What is swapping in the context of medium-term scheduling?",opts:["Moving data between cache and RAM","Removing a process from memory to disk and bringing it back to continue execution","Switching between user-level threads","Encrypting memory pages for security"],ans:1,exp:"Swapping removes a process from memory to disk and brings it back to continue execution. This is managed by the medium-term scheduler to adjust the degree of multiprogramming."},
+  {type:"mcq",lec:"Lecture 3",q:"In UNIX process creation, what is the role of exec() after fork()?",opts:["exec() creates the new process","exec() replaces the new process's memory space with a new program","exec() terminates the parent process","exec() duplicates the parent process again"],ans:1,exp:"After fork() creates a child process (duplicate of parent), exec() is used to replace the child's memory space with a new program, so the child runs a different program."},
+  {type:"mcq",lec:"Lecture 3",q:"What is stored in the 'stack' section of a process in memory?",opts:["Global variables","Dynamically allocated memory","Temporary data: function parameters, return addresses, local variables","The program code (text section)"],ans:2,exp:"The stack section contains temporary data including function parameters, return addresses, and local variables. The heap contains dynamically allocated memory, and the data section contains global variables."},
+  {type:"mcq",lec:"Lecture 3",q:"What does the process identifier (PID) do?",opts:["Specifies how much memory a process gets","Uniquely identifies and helps manage a process in the system","Determines a process's CPU scheduling priority","Records the number of I/O operations performed"],ans:1,exp:"A process identifier (PID) is used to uniquely identify and manage each process. Processes form a tree, and PIDs allow the OS to track parent-child relationships."},
+  {type:"mcq",lec:"Lecture 3",q:"What distinguishes a program from a process?",opts:["They are the same thing","A program is a passive entity stored on disk; a process is a program in active execution","A process is stored on disk; a program runs in memory","Programs require hardware; processes do not"],ans:1,exp:"A program is a passive entity stored on disk (an executable file). A process is a program in execution — it becomes active when loaded into memory, with its own state, registers, and resources."},
+  {type:"mcq",lec:"Lecture 4",q:"What is a thread?",opts:["A separate process with its own memory space","A basic unit of CPU utilization with thread ID, PC, register set, and stack — sharing code/data with other threads of the same process","A type of interrupt handler","A kernel-level scheduling queue"],ans:1,exp:"A thread is a basic unit of CPU utilization comprising a thread ID, program counter, register set, and stack. Threads of the same process share code section, data section, and OS resources."},
+  {type:"mcq",lec:"Lecture 4",q:"What are the four primary benefits of multithreaded applications?",opts:["Speed, size, security, simplicity","Responsiveness, resource sharing, economy, scalability","Isolation, portability, reliability, efficiency","Parallelism, concurrency, modularity, stability"],ans:1,exp:"The four primary benefits are: (1) responsiveness — allows continued execution if part is blocked; (2) resource sharing; (3) economy — cheaper than process creation; (4) scalability — can use multiprocessor architectures."},
+  {type:"mcq",lec:"Lecture 4",q:"What does Amdahl's Law identify?",opts:["The relationship between RAM size and performance","Performance gains from adding cores, given an app's serial and parallel portions","The maximum threads a CPU can handle","The speed difference between HDD and SSD"],ans:1,exp:"Amdahl's Law identifies performance gains from adding additional cores. The serial portion of an application has a disproportionate effect — as N cores → ∞, speedup approaches 1/S where S is the serial portion."},
+  {type:"mcq",lec:"Lecture 4",q:"In the many-to-one threading model, what is the key limitation?",opts:["It uses too much memory","One blocking thread blocks all threads; no true parallelism on multicore systems","It requires a separate kernel thread for each user thread","It does not support deferred thread cancellation"],ans:1,exp:"In many-to-one, one blocking thread blocks all threads. Multiple threads cannot run in parallel on multicore systems since only one thread may be in the kernel at a time."},
+  {type:"mcq",lec:"Lecture 4",q:"What is the difference between asynchronous and deferred thread cancellation?",opts:["They are identical","Asynchronous stops the thread immediately; deferred allows the thread to check and terminate in an orderly fashion at a cancellation point","Deferred stops the thread immediately; asynchronous waits","Asynchronous is for kernel threads only"],ans:1,exp:"Asynchronous cancellation terminates the target thread immediately. Deferred cancellation allows the thread to periodically check if it should be cancelled and terminate in an orderly fashion. Deferred is generally preferred."},
+
+  {type:"open",lec:"Lecture 1",q:"Explain the difference between main memory (RAM) and secondary storage. Why can't the CPU use secondary storage directly?",exp:"Main memory (RAM) is volatile, directly accessible by the CPU, and provides fast random access. Secondary storage (HDD/SSD) is non-volatile — data persists after power off — and provides large capacity. The CPU cannot use secondary storage directly because only main memory is directly addressable by the CPU. Data must first be loaded from secondary storage into RAM before the CPU can process it. Secondary storage access is much slower and goes through device controllers and the I/O subsystem."},
+  {type:"open",lec:"Lecture 1",q:"Describe the storage hierarchy and explain the trade-off as you move from registers at the top to magnetic disks at the bottom.",exp:"The hierarchy from top: registers → cache → main memory → solid-state disk → hard disk → optical disk → magnetic tapes. As you move down: access speed decreases dramatically, cost per byte decreases (cheaper), capacity increases, and volatility decreases (lower levels are non-volatile). Caching exploits this hierarchy by copying frequently used data to faster (higher) levels. The goal is to achieve performance close to the fastest level at the cost of the cheapest level."},
+  {type:"open",lec:"Lecture 3",q:"What is the Process Control Block (PCB) and why is it essential for multitasking operating systems?",exp:"The PCB (task control block) stores all information about a process: process state, program counter, CPU registers, CPU scheduling information, memory management info, accounting info (CPU used, time elapsed), and I/O status. It is essential for multitasking because during a context switch, the OS saves the running process's state into its PCB and loads the next process's state from its PCB. Without PCBs, the OS couldn't pause and resume processes at the right point — multitasking and time-sharing would be impossible."},
+  {type:"open",lec:"Lecture 3",q:"Describe the full process lifecycle. What events trigger transitions between the five process states?",exp:"States: New (being created) → Ready (waiting for CPU assignment) → Running (instructions executing) → Waiting (blocked waiting for event, e.g., I/O) → Terminated (finished). Transitions: new→ready (admitted by long-term scheduler), ready→running (CPU scheduler dispatches it), running→waiting (process requests I/O or waits for event), waiting→ready (I/O completes or event occurs), running→ready (interrupted by OS/timer), running→terminated (process exits or is killed)."},
+  {type:"open",lec:"Lecture 4",q:"Explain the concept of multithreading and give two real-world scenarios where it provides significant benefit.",exp:"Multithreading allows a process to have multiple concurrent threads sharing the same code, data, and OS resources. Benefit 1: A word processor uses separate threads for displaying graphics, handling keystrokes, and running spell-check — the UI stays responsive while background tasks run. Benefit 2: A web server uses a thread pool to handle multiple client requests concurrently — while one thread waits for database I/O, others serve different clients, dramatically improving throughput and responsiveness."},
+  {type:"open",lec:"Lecture 4",q:"Compare the three multithreading models: many-to-one, one-to-one, and many-to-many. What are the trade-offs of each?",exp:"Many-to-one: many user threads map to one kernel thread. Simple, but one blocking call blocks all threads; no true parallelism on multicore (used in Solaris Green Threads). One-to-one: each user thread maps to one kernel thread. Allows true parallelism; more concurrency; but creating many threads has overhead, sometimes limited per-process (used by Windows, Linux). Many-to-many: many user threads map to a pool of kernel threads (≤ user threads). Most flexible — allows parallelism without excessive kernel thread overhead — but most complex to implement. Two-level model is a variant allowing one-to-one binding for critical threads."},
+];
+
+let current = 0, score = 0, answered = false, selectedOpt = -1;
+const MCQ_COUNT = questions.filter(q => q.type === 'mcq').length;
+
+function startQuiz() {
+  document.getElementById('welcome').style.display = 'none';
+  document.getElementById('quiz').style.display = 'block';
+  renderQ();
+}
+
+function renderQ() {
+  const wrap = document.getElementById('q-card-wrap');
+  const pct = Math.round((current / questions.length) * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('q-num-label').textContent = `Q${current+1} / ${questions.length}`;
+  document.getElementById('pct-label').textContent = pct + '%';
+  document.getElementById('score-live').textContent = score;
+
+  const q = questions[current];
+  let html = `<div class="q-card">
+    <div class="q-meta">
+      <span class="q-num">Q${current+1}</span>
+      <span class="q-badge ${q.type==='mcq'?'badge-mcq':'badge-open'}">${q.type==='mcq'?'MCQ':'Open'}</span>
+      <span class="q-lec">${q.lec}</span>
+    </div>
+    <div class="q-text">${q.q}</div>`;
+
+  if (q.type === 'mcq') {
+    html += `<div class="options">`;
+    q.opts.forEach((opt, i) => {
+      let cls = '';
+      if (answered) {
+        if (i === q.ans) cls = 'correct';
+        else if (i === selectedOpt) cls = 'wrong';
+      } else if (i === selectedOpt) cls = 'selected';
+      html += `<button class="opt ${cls}" ${answered ? 'disabled' : ''} onclick="selectOpt(${i})">
+        <span class="opt-letter">${String.fromCharCode(65+i)}</span>
+        <span>${opt}</span>
+      </button>`;
+    });
+    html += `</div>`;
+
+    if (answered) {
+      const ok = selectedOpt === q.ans;
+      html += `<div class="feedback ${ok ? 'feedback-correct' : 'feedback-wrong'}">
+        <strong>${ok ? '✓ Correct!' : '✗ Incorrect.'}</strong> ${q.exp}
+      </div>`;
+    }
+
+    html += `<div class="actions">`;
+    if (!answered && selectedOpt >= 0) html += `<button class="btn btn-primary" onclick="submitMCQ()">Submit Answer</button>`;
+    if (!answered && selectedOpt < 0) html += `<button class="btn btn-primary" disabled>Select an option</button>`;
+    if (answered) html += `<button class="btn btn-primary" onclick="nextQ()">${current < questions.length-1 ? 'Next Question →' : 'See Results →'}</button>`;
+    html += `</div>`;
+  } else {
+    html += `<div class="open-wrap">
+      <div class="open-label">YOUR ANSWER</div>
+      <textarea class="open-input" id="open-ans" placeholder="Write your answer here..." ${answered ? 'disabled' : ''}></textarea>
+    </div>`;
+    if (answered) {
+      html += `<div class="feedback feedback-open">
+        <strong>Model Answer</strong>${q.exp}
+      </div>`;
+    }
+    html += `<div class="actions">`;
+    if (!answered) html += `<button class="btn btn-primary" onclick="submitOpen()">Reveal Model Answer</button>`;
+    if (answered) html += `<button class="btn btn-primary" onclick="nextQ()">${current < questions.length-1 ? 'Next Question →' : 'See Results →'}</button>`;
+    html += `</div>`;
+  }
+
+  html += `</div>`;
+  wrap.innerHTML = html;
+}
+
+function selectOpt(i) {
+  if (answered) return;
+  selectedOpt = i;
+  renderQ();
+}
+
+function submitMCQ() {
+  if (selectedOpt < 0 || answered) return;
+  answered = true;
+  if (selectedOpt === questions[current].ans) score++;
+  renderQ();
+}
+
+function submitOpen() {
+  answered = true;
+  renderQ();
+}
+
+function nextQ() {
+  current++;
+  answered = false;
+  selectedOpt = -1;
+  if (current >= questions.length) {
+    showResults();
+  } else {
+    renderQ();
+  }
+}
+
+function showResults() {
+  document.getElementById('quiz').style.display = 'none';
+  const res = document.getElementById('results');
+  res.style.display = 'flex';
+
+  const pct = Math.round((score / MCQ_COUNT) * 100);
+  const wrong = MCQ_COUNT - score;
+
+  document.getElementById('res-correct').textContent = score;
+  document.getElementById('res-wrong').textContent = wrong;
+  document.getElementById('res-pct').textContent = pct + '%';
+  document.getElementById('ring-score').textContent = score;
+
+  let title = 'Outstanding!', msg = 'Exceptional performance across all four lectures!';
+  if (pct < 40) { title = 'Keep Studying!'; msg = 'Review the lecture material and try again — you\'ve got this!'; }
+  else if (pct < 60) { title = 'Getting There!'; msg = 'Good effort! Review the topics you missed and retake the quiz.'; }
+  else if (pct < 80) { title = 'Well Done!'; msg = 'Solid performance! A few more reviews and you\'ll nail it.'; }
+  document.getElementById('results-title').textContent = title;
+  document.getElementById('results-msg').textContent = msg;
+
+  const circumference = 2 * Math.PI * 68;
+  const fill = document.getElementById('ring-fill');
+  fill.style.strokeDasharray = circumference;
+  fill.style.strokeDashoffset = circumference;
+  setTimeout(() => {
+    fill.style.strokeDashoffset = circumference - (pct / 100) * circumference;
+  }, 100);
+}
+
+function restartQuiz() {
+  current = 0; score = 0; answered = false; selectedOpt = -1;
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz').style.display = 'block';
+  renderQ();
+}
+
+function goHome() {
+  current = 0; score = 0; answered = false; selectedOpt = -1;
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('welcome').style.display = 'flex';
+}
+</script>
+</body>
+</html>
